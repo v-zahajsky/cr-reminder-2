@@ -64,7 +64,7 @@ When there is nothing to report and `sendEmptyReport` is false (default), the ac
 
 See [.actor/actor.json](.actor/actor.json) for the full schema. **All thresholds are in hours.** Required:
 
-- `githubToken` — PAT with read access to the org's repos, PRs, and issues.
+- `githubToken` — read-only PAT; which permissions it needs is in [GitHub token](#github-token).
 - `githubOrg` — e.g. `apify-store`.
 - `githubTopic` — e.g. `google-team`.
 - `slackBotToken` — `xoxb-…` (see [SLACK_SETUP.md](SLACK_SETUP.md)).
@@ -153,6 +153,57 @@ Tagging needs an explicit GitHub-login → Slack-user-ID table; there is no reli
 ```
 
 Unmapped people are still reported, but as plain `@login` text that notifies nobody — the actor logs a warning for each one.
+
+## GitHub token
+
+The actor only reads from GitHub — it never comments, labels, or merges — so the token needs read access and nothing more. Either kind of personal access token works; the fine-grained one is preferred because it can be read-only.
+
+Whichever you pick:
+
+- When the token expires, the run fails with `401 Bad credentials` — generate a new one and update `githubToken` on Apify.
+- A token that sees **no** repository fails the run with `No repository in org … carries topic …`. If the org and topic are right, the message means the token, not the topic.
+- A token that sees only **some** of the repositories fails nothing — the rest are silently missing from the report. Both setups below say how to avoid that.
+
+### Fine-grained token (recommended)
+
+GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → **Generate new token**:
+
+| Setting                    | Value                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| Resource owner             | the organization from `githubOrg` (e.g. `apify-store`), not your own account |
+| Repository access          | **All repositories**                                                         |
+| Repository → Pull requests | Read-only                                                                    |
+| Repository → Issues        | Read-only                                                                    |
+| Repository → Metadata      | Read-only (GitHub adds it automatically)                                     |
+
+Nothing under _Organization permissions_ or _Account permissions_ is needed.
+
+- **Pull requests** — open PRs, their reviews, and their timeline (ready for review, review requested, reopened).
+- **Issues** — labels and assignees of the issues a PR closes (`Fixes #N`). Without it the run still finishes, but a `blocked` label on a linked issue goes unnoticed and bot PRs cannot be tagged to the ticket's assignee — only warnings in the log tell you.
+
+Pick **All repositories**, not _Only select repositories_. Repos are found by topic at run time, and the search returns only what the token can see: a repo left out of the token — or one that gets the topic later — is silently missing from the report, with no error.
+
+If the organization requires approval of fine-grained tokens, the token cannot read the org's repos until an org owner approves it.
+
+### Classic token
+
+GitHub → Settings → Developer settings → Personal access tokens → **Tokens (classic)** → **Generate new token (classic)**:
+
+| Setting    | Value                                               |
+| ---------- | --------------------------------------------------- |
+| Note       | anything, e.g. `cr-reminder`                        |
+| Expiration | your choice — see above for what happens at the end |
+| Scopes     | **`repo`** (the whole group) — nothing else         |
+
+Leave every other scope unticked; `read:org`, `workflow`, `admin:org` and the rest are not used.
+
+- **`repo` is the only classic scope that can read private repositories, and it has no read-only variant.** The token can also push, merge, and close PRs in every repo you have access to, in every organization you belong to. That is the whole reason to prefer the fine-grained token.
+- **The token sees exactly what its creator sees.** A topic repo you have no access to is silently missing from the report — the classic counterpart of the _All repositories_ trap above. If you leave the org or lose access, the token loses it too.
+
+After generating it:
+
+1. If the organization enforces SAML SSO, click **Configure SSO** next to the token and **Authorize** the organization. Until then the token cannot see the org's private repositories.
+2. An organization owner can block classic tokens for the whole org (org Settings → Personal access tokens). If that is switched on, use a fine-grained token instead.
 
 ## Slack setup
 

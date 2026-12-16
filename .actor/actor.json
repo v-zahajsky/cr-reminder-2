@@ -18,7 +18,7 @@
 			"githubToken": {
 				"title": "GitHub Token",
 				"type": "string",
-				"description": "Personal access token with repo read scope (classic: 'repo'; fine-grained: 'Pull requests: Read', 'Issues: Read', 'Metadata: Read').",
+				"description": "Read-only personal access token. Fine-grained (recommended): resource owner = the organization, repository access = All repositories (repos left out are silently skipped), permissions 'Pull requests: Read', 'Issues: Read', 'Metadata: Read'. Classic: scope 'repo'. See the README section 'GitHub token'.",
 				"editor": "textfield",
 				"isSecret": true
 			},
