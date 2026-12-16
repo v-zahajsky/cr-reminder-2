@@ -245,12 +245,23 @@ Repositories are ordered by count, busiest first. The summary counts every unass
 
 The dataset keeps both `authorLogin` (who opened it) and `notifyLogin` (who got tagged), so the substitution is auditable.
 
-### 8. How many people have approved
+### 8. How many people have approved, and where the rest stand
 
-Each line ends with an `X/Y approved` counter, with **X in bold** so the number that matters is readable at a glance.
+Each line ends with an `X/Y approved` counter, with **X in bold** so the number that matters is readable at a glance. When some reviewers looked without approving, the counter says so:
+
+```
+*0*/7 approved, 2 requested changes
+*1*/6 approved, 1 requested changes, 2 commented
+*0*/2 approved
+```
 
 - **X** — how many reviewers have approved. Each reviewer counts once, by their **latest decisive review**. A later comment does **not** clear an earlier approval (same as GitHub). A dismissed approval does not count.
 - **Y** — everyone involved in the review: everyone who has submitted a review of any kind, **plus** everyone still waited on.
+- **`N requested changes`** — reviewers whose latest decisive review requests changes. Like an approval, a change request stays standing through later comments and through a re-request; only that reviewer's next approval, or a dismissal, replaces it.
+- **`N commented`** — reviewers who looked but hold no standing approval or change request: comment-only reviewers, and those whose last decisive review was dismissed.
+- Either part is left out when it is zero. Approved, requested changes and commented together always add up to everyone who has submitted a review, so whatever is left of Y is people still waited on.
+
+Without the two extra counts a PR mid-discussion with no approvals reads `0/7 approved`, exactly like a PR nobody has opened — and the line could not explain why it sits in the review block rather than the new-PR block (section 9).
 
 The denominator has to be built this way because `requested_reviewers` in the GitHub API lists only reviewers who have **not reviewed yet** — GitHub drops a reviewer from that list the moment they submit. Taken alone it would report an approved PR as `2/0`.
 
@@ -258,7 +269,7 @@ Details worth knowing:
 
 - **`no reviewers`** instead of a counter means nobody has reviewed and nobody is requested. Not a bug — the PR is genuinely waiting on no one, which usually means someone forgot to assign a reviewer.
 - A **review requested from a team** counts as one outstanding reviewer, because the API does not say how many people that expands to.
-- **Comment-only reviewers count in Y but not in X.** They are involved, they just have not taken a position.
+- **Comment-only reviewers count in Y but not in X.** They are involved, they just have not taken a position — which is what `commented` reports.
 - The **author is never counted**, even when they comment on their own PR.
 - The counter is purely informational — approvals do **not** remove a PR from the report. A fully approved PR keeps showing up until it is merged or closed.
 
@@ -269,7 +280,7 @@ The message is split in two. PRs that **nobody has reviewed yet** — no approva
 ```
 Pull requests in review:
 
-⚠️ [google-maps] Fix pagination off-by-one - 4d 0h 45m (round 4d 0h 45m) - 1/3 approved (@bob)
+⚠️ [google-maps] Fix pagination off-by-one - 4d 0h 45m (round 4d 0h 45m) - 1/3 approved, 1 requested changes (@bob)
 
 New PRs — nobody has looked at these yet:
 
@@ -285,7 +296,7 @@ Details:
 - "Looked at" means a **submitted review of any kind**. A comment-only review counts — someone engaged. Merely being _requested_ as a reviewer does not.
 - Reviews by the PR author never count, so self-commenting does not move a PR out of the new section.
 - Either block is omitted entirely when it has no PRs. If every reported PR is new, the message contains only the new-PR heading.
-- Both blocks keep the same longest-waiting-first order, and the line format is identical.
+- Both blocks keep the same longest-waiting-first order, and the line format is identical. A line in the review block always shows at least one approval, change request or comment (section 8) — that is the visible reason it is not in the new-PR block.
 - The heading text is the `newPrHeader` key of `config/texts.json` (see the configuration reference).
 
 ### 10. When nothing is waiting
@@ -305,19 +316,19 @@ That applies only when the scan actually succeeded. If no repository carries the
 Pull requests in review:
 
 😱 [google-search] #742 Add retry logic to the scraper - 9d 3h 12m (round 2d 1h 5m) - 1/2 approved (@alice)
-⚠️ [booking] #588 Fix pagination off-by-one - 4d 0h 45m (round 4d 0h 45m) - 0/1 approved (@bob)
+⚠️ [booking] #588 Fix pagination off-by-one - 4d 0h 45m (round 4d 0h 45m) - 0/1 approved, 1 requested changes (@bob)
 
 _The tagged person is the PR author — chase your reviewers, or pull in someone new._
 _Really blocked? Put the `blocked` label on the PR and comment why — the bot then leaves it alone._
 ```
 
-Each line is: `emoji` · `[repository]` · `#PR number` and `PR title` (a link to the PR) · `total waiting time` (bold) · `round: time in the current review round` · `approvals` (count in bold) · `person to nudge` (plus `via <bot>` when a bot opened it).
+Each line is: `emoji` · `[repository]` · `#PR number` and `PR title` (a link to the PR) · `total waiting time` (bold) · `round: time in the current review round` · `approvals` (count in bold, then change requests and comments when there are any) · `person to nudge` (plus `via <bot>` when a bot opened it).
 
 The repository name is prefixed because one report covers every repo carrying the team topic, and PR titles alone (`chore: bump @apify/actor-utils to v0.1.8`, appearing in four repos at once) do not say where the work lives. The PR number is part of the link text itself, so it is visible without opening the link — handy for referring to "#742" in a follow-up comment.
 
 Both durations are working time — weekends are already deducted.
 
-In the example, the first PR has been open for over nine working days but its current round started two days ago (the author re-requested review then), and one of the two people involved has approved. The second PR was never re-requested, so both times are the same.
+In the example, the first PR has been open for over nine working days but its current round started two days ago (the author re-requested review then), and one of the two people involved has approved. The second PR was never re-requested, so both times are the same, and its only reviewer asked for changes.
 
 The two lines at the bottom are the **footer**, and they are there because the lines above them cannot say it: the person tagged is the **author** of the PR, not the reviewer everyone assumes, and a review that genuinely cannot move has a way out (section 3.2). Both are the kind of thing a new team member has no way to guess. The text is the `footer` key of `config/texts.json`, and setting it to an empty string prints no footer at all.
 

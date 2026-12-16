@@ -45,11 +45,16 @@ export interface IssueDetails {
 	assignees: string[];
 }
 
-/** How many of the people involved in the review have approved. */
+/** How many of the people involved in the review have approved, and where the rest stand. */
 export interface ReviewSummary {
 	/** Reviewers whose latest decisive review is an approval. */
 	approvedBy: string[];
 	approvedCount: number;
+	/** Reviewers whose latest decisive review requests changes. */
+	changesRequestedBy: string[];
+	changesRequestedCount: number;
+	/** Reviewers who looked but hold no standing approval or change request (comment-only or dismissed). */
+	commentedCount: number;
 	/** Everyone who reviewed, plus everyone still waited on. 0 = nobody is on the hook. */
 	reviewerCount: number;
 	/** How many people have actually submitted a review. 0 = nobody has looked yet. */
@@ -92,6 +97,9 @@ export interface PrRecord {
 	iterationWallMs: number;
 	approvedBy: string[];
 	approvedCount: number;
+	changesRequestedBy: string[];
+	changesRequestedCount: number;
+	commentedCount: number;
 	reviewerCount: number;
 	reviewedByCount: number;
 	/** Worse of the total-age severity and the current-round severity. */

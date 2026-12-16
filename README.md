@@ -24,8 +24,8 @@ For the full rule set — written for the people being nagged rather than for de
 ```
 Pull requests in review:
 
-:scream: [booking] <URL|feat(start-urls): support more Booking URL formats> - *13d 22h 19m* (round 13d 22h 19m) - *0*/5 approved (<@U123ABC> via claude[bot])
-:warning: [google-maps] <URL|docs: pick up untracked AGENTS.local.md> - *3d 1h 50m* (round 3d 1h 50m, reopened 2×) - *1*/4 approved (<@U456DEF>)
+:scream: [booking] <URL|feat(start-urls): support more Booking URL formats> - *13d 22h 19m* (round 13d 22h 19m) - *0*/5 approved, 2 requested changes (<@U123ABC> via claude[bot])
+:warning: [google-maps] <URL|docs: pick up untracked AGENTS.local.md> - *3d 1h 50m* (round 3d 1h 50m, reopened 2×) - *1*/4 approved, 1 commented (<@U456DEF>)
 
 New PRs — nobody has looked at these yet:
 
@@ -37,7 +37,7 @@ _Really blocked? Put the `blocked` label on the PR and comment why — the bot t
 
 A PR moves into the second block when **nobody has submitted a review of any kind** — a comment-only review is enough to keep it out. The split has no threshold of its own; the usual rules decide whether a PR is reported at all. Either block is dropped when empty.
 
-Per line: severity emoji, repository, linked PR title, total waiting time (bold), time in the current review round, how many times the PR has been reopened (only when it has), approvals out of everyone involved (count bold), and the person to nudge.
+Per line: severity emoji, repository, linked PR title, total waiting time (bold), time in the current review round, how many times the PR has been reopened (only when it has), approvals out of everyone involved (count bold) followed by how many requested changes and how many only commented (each only when non-zero), and the person to nudge. Those two extra counts are what tells a PR in review with 0 approvals apart from an untouched one.
 
 The footer states the two things no line can convey on its own — that the tag is the **author**, not a reviewer, and that a genuinely blocked PR can be muted. It is reserved before the message is shortened, so it survives truncation; setting the `footer` text to `""` drops it.
 

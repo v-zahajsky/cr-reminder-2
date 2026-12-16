@@ -144,6 +144,9 @@ describe('summarizeReviews', () => {
 		expect(summarizeReviews([], [], 0, 'alice')).toEqual({
 			approvedBy: [],
 			approvedCount: 0,
+			changesRequestedBy: [],
+			changesRequestedCount: 0,
+			commentedCount: 0,
 			reviewerCount: 0,
 			reviewedByCount: 0,
 		});
@@ -252,6 +255,89 @@ describe('summarizeReviews', () => {
 		);
 		expect(s.approvedBy).toEqual(['bob', 'carol']);
 		expect(s.approvedCount).toBe(2);
+		expect(s.changesRequestedBy).toEqual(['dave']);
+		expect(s.changesRequestedCount).toBe(1);
+		expect(s.commentedCount).toBe(0);
 		expect(s.reviewerCount).toBe(4);
+	});
+
+	it('counts a reviewer whose latest decisive review requests changes', () => {
+		const s = summarizeReviews(
+			[
+				review('bob', 'APPROVED', '2026-04-20T00:00:00Z'),
+				review('bob', 'CHANGES_REQUESTED', '2026-04-22T00:00:00Z'),
+			],
+			[],
+			0,
+			'alice',
+		);
+		expect(s.approvedCount).toBe(0);
+		expect(s.changesRequestedBy).toEqual(['bob']);
+		expect(s.changesRequestedCount).toBe(1);
+		expect(s.commentedCount).toBe(0);
+	});
+
+	it('keeps a change request standing after a later comment', () => {
+		const s = summarizeReviews(
+			[
+				review('bob', 'CHANGES_REQUESTED', '2026-04-20T00:00:00Z'),
+				review('bob', 'COMMENTED', '2026-04-22T00:00:00Z'),
+			],
+			[],
+			0,
+			'alice',
+		);
+		expect(s.changesRequestedCount).toBe(1);
+		expect(s.commentedCount).toBe(0);
+	});
+
+	it('keeps a change request standing while the reviewer is asked again', () => {
+		const s = summarizeReviews([review('bob', 'CHANGES_REQUESTED', '2026-04-20T00:00:00Z')], ['bob'], 0, 'alice');
+		expect(s.changesRequestedCount).toBe(1);
+	});
+
+	it('counts a comment-only reviewer once as commented', () => {
+		const s = summarizeReviews(
+			[review('bob', 'COMMENTED', '2026-04-20T00:00:00Z'), review('bob', 'COMMENTED', '2026-04-21T00:00:00Z')],
+			['carol'],
+			0,
+			'alice',
+		);
+		expect(s.commentedCount).toBe(1);
+		expect(s.changesRequestedCount).toBe(0);
+	});
+
+	it('counts a dismissed reviewer as commented: they looked, but hold no position', () => {
+		const s = summarizeReviews([review('bob', 'DISMISSED', '2026-04-20T00:00:00Z')], [], 0, 'alice');
+		expect(s.commentedCount).toBe(1);
+		expect(s.approvedCount).toBe(0);
+		expect(s.changesRequestedCount).toBe(0);
+	});
+
+	it('does not count the author or a pending review as commented', () => {
+		const s = summarizeReviews(
+			[review('alice', 'COMMENTED', '2026-04-20T00:00:00Z'), review('bob', 'PENDING', '2026-04-20T00:00:00Z')],
+			[],
+			0,
+			'alice',
+		);
+		expect(s.commentedCount).toBe(0);
+	});
+
+	it('splits everyone who looked into approved, requested changes and commented', () => {
+		const s = summarizeReviews(
+			[
+				review('bob', 'APPROVED', '2026-04-20T00:00:00Z'),
+				review('carol', 'CHANGES_REQUESTED', '2026-04-20T00:00:00Z'),
+				review('dave', 'COMMENTED', '2026-04-20T00:00:00Z'),
+				review('erin', 'COMMENTED', '2026-04-20T00:00:00Z'),
+			],
+			['frank'],
+			0,
+			'alice',
+		);
+		expect(s.approvedCount + s.changesRequestedCount + s.commentedCount).toBe(s.reviewedByCount);
+		expect(s.commentedCount).toBe(2);
+		expect(s.reviewerCount).toBe(5);
 	});
 });

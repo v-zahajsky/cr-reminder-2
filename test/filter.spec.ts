@@ -62,6 +62,9 @@ function makeRecord(hours: number, iterationHours = hours): PrRecord {
 		iterationWallMs: iterationHours * 3_600_000,
 		approvedBy: [],
 		approvedCount: 0,
+		changesRequestedBy: [],
+		changesRequestedCount: 0,
+		commentedCount: 0,
 		reviewerCount: 0,
 		reviewedByCount: 0,
 		severity: severityFor(hours),
@@ -92,7 +95,15 @@ function makeEnriched(overrides: Partial<EnrichedPr> = {}): EnrichedPr {
 		iterationStartedAt: '2026-04-19T00:00:00Z',
 		reopenedCount: 0,
 		reopenedAt: null,
-		review: { approvedBy: [], approvedCount: 0, reviewerCount: 0, reviewedByCount: 0 },
+		review: {
+			approvedBy: [],
+			approvedCount: 0,
+			changesRequestedBy: [],
+			changesRequestedCount: 0,
+			commentedCount: 0,
+			reviewerCount: 0,
+			reviewedByCount: 0,
+		},
 		linkedIssueLabels: new Map(),
 		linkedIssueAssignees: [],
 		...overrides,
@@ -271,13 +282,24 @@ describe('toPrRecord', () => {
 	it('carries the review summary through', () => {
 		const now = Date.parse('2026-04-23T00:00:00Z');
 		const e = makeEnriched({
-			review: { approvedBy: ['bob'], approvedCount: 1, reviewerCount: 2, reviewedByCount: 1 },
+			review: {
+				approvedBy: ['bob'],
+				approvedCount: 1,
+				changesRequestedBy: ['carol'],
+				changesRequestedCount: 1,
+				commentedCount: 1,
+				reviewerCount: 4,
+				reviewedByCount: 3,
+			},
 		});
 		const r = toPrRecord(e, now, THRESHOLDS);
 		expect(r.approvedCount).toBe(1);
-		expect(r.reviewerCount).toBe(2);
-		expect(r.reviewedByCount).toBe(1);
+		expect(r.reviewerCount).toBe(4);
+		expect(r.reviewedByCount).toBe(3);
 		expect(r.approvedBy).toEqual(['bob']);
+		expect(r.changesRequestedBy).toEqual(['carol']);
+		expect(r.changesRequestedCount).toBe(1);
+		expect(r.commentedCount).toBe(1);
 	});
 
 	it('records which ignore labels blocked the PR, so the dataset says why it is missing', () => {

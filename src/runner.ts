@@ -249,14 +249,21 @@ export function summarizeReviews(
 		if (login !== authorLogin) involved.add(login);
 	}
 
-	const approvedBy = Array.from(decisive.entries())
-		.filter(([, r]) => r.state.toUpperCase() === 'APPROVED')
-		.map(([login]) => login)
-		.sort();
+	const withLatest = (state: string): string[] =>
+		Array.from(decisive.entries())
+			.filter(([, r]) => r.state.toUpperCase() === state)
+			.map(([login]) => login)
+			.sort();
+	const approvedBy = withLatest('APPROVED');
+	const changesRequestedBy = withLatest('CHANGES_REQUESTED');
 
 	return {
 		approvedBy,
 		approvedCount: approvedBy.length,
+		changesRequestedBy,
+		changesRequestedCount: changesRequestedBy.length,
+		// Everyone else who looked: comment-only reviewers, and those whose last decisive review was dismissed.
+		commentedCount: reviewed.size - approvedBy.length - changesRequestedBy.length,
 		// A pending team request is one unknown-sized slot; count it as a single outstanding reviewer.
 		reviewerCount: involved.size + requestedTeamCount,
 		reviewedByCount: reviewed.size,
@@ -367,6 +374,9 @@ export function toPrRecord(e: EnrichedPr, now: number, options: RecordOptions): 
 		iterationWallMs: Math.max(0, now - Date.parse(e.iterationStartedAt)),
 		approvedBy: e.review.approvedBy,
 		approvedCount: e.review.approvedCount,
+		changesRequestedBy: e.review.changesRequestedBy,
+		changesRequestedCount: e.review.changesRequestedCount,
+		commentedCount: e.review.commentedCount,
 		reviewerCount: e.review.reviewerCount,
 		reviewedByCount: e.review.reviewedByCount,
 		severity: worstSeverity(totalSeverity, iterationSeverity),

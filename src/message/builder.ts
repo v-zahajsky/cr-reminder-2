@@ -16,10 +16,17 @@ export function severityEmoji(severity: Severity): string {
 	return ':hourglass_flowing_sand:';
 }
 
-/** Approved count in bold over the total involved, or a nudge when nobody is on the hook. */
+/**
+ * Approved count in bold over the total involved, or a nudge when nobody is on the hook.
+ * Who else looked follows the counter: without it a PR in review with 0 approved reads exactly
+ * like an untouched one, and the line cannot explain which section it landed in.
+ */
 export function formatApprovals(pr: PrRecord): string {
 	if (pr.reviewerCount === 0) return 'no reviewers';
-	return `*${pr.approvedCount}*/${pr.reviewerCount} approved`;
+	const parts = [`*${pr.approvedCount}*/${pr.reviewerCount} approved`];
+	if (pr.changesRequestedCount > 0) parts.push(`${pr.changesRequestedCount} requested changes`);
+	if (pr.commentedCount > 0) parts.push(`${pr.commentedCount} commented`);
+	return parts.join(', ');
 }
 
 /**

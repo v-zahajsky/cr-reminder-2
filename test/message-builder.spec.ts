@@ -51,6 +51,9 @@ function makePr(overrides: Partial<PrRecord> = {}): PrRecord {
 		iterationWallMs: 4 * 86_400_000 + 1 * 3_600_000 + 46 * 60_000,
 		approvedBy: [],
 		approvedCount: 0,
+		changesRequestedBy: [],
+		changesRequestedCount: 0,
+		commentedCount: 0,
 		reviewerCount: 2,
 		reviewedByCount: 1,
 		severity: 'warning',
@@ -79,6 +82,32 @@ describe('formatApprovals', () => {
 
 	it('flags a PR nobody is on the hook for', () => {
 		expect(formatApprovals(makePr({ approvedCount: 0, reviewerCount: 0 }))).toBe('no reviewers');
+	});
+
+	it('says how many requested changes, so a PR in review with 0 approved does not read as untouched', () => {
+		expect(formatApprovals(makePr({ approvedCount: 0, reviewerCount: 7, changesRequestedCount: 2 }))).toBe(
+			'*0*/7 approved, 2 requested changes',
+		);
+	});
+
+	it('says how many only commented', () => {
+		expect(formatApprovals(makePr({ approvedCount: 0, reviewerCount: 2, commentedCount: 1 }))).toBe(
+			'*0*/2 approved, 1 commented',
+		);
+	});
+
+	it('lists change requests before comments', () => {
+		expect(
+			formatApprovals(
+				makePr({ approvedCount: 1, reviewerCount: 6, changesRequestedCount: 1, commentedCount: 2 }),
+			),
+		).toBe('*1*/6 approved, 1 requested changes, 2 commented');
+	});
+
+	it('adds nothing for a PR nobody has looked at', () => {
+		expect(formatApprovals(makePr({ approvedCount: 0, reviewerCount: 2, reviewedByCount: 0 }))).toBe(
+			'*0*/2 approved',
+		);
 	});
 });
 
